@@ -67,6 +67,11 @@ svg text{font-family:inherit}
 .tbl tr.tot td{font-weight:700;background:var(--nl)}
 .kv.money{font-size:26px}
 .sim{border:2px solid var(--n)}
+.ctype{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+.ctype button{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:999px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer}
+.ctype button:hover{border-color:var(--n);color:var(--nd)}
+.ctype button[aria-pressed="true"]{background:var(--n);border-color:var(--n);color:#fff;font-weight:600}
+.hscroll{overflow-x:auto}
 .sede-bar{display:flex;justify-content:flex-end}
 .sede-btn{font-weight:700;letter-spacing:.04em;padding:10px 18px}
 .sede-btn[aria-expanded="true"]{background:var(--n);color:#fff}
@@ -444,11 +449,11 @@ function renderPersonal(){
   contar(P,'sede').forEach(x => k.append(kpiCard('Sede '+x.nombre, fmt(x.n), fmt(x.n/(P.length||1)*100)+' % del personal')));
   contar(P,'cargo').slice(0,4).forEach(x => k.append(kpiCard('Cargo: '+x.nombre, fmt(x.n), fmt(x.n/(P.length||1)*100)+' % del personal')));
   $('lead').textContent = S.personal.length ? `Hay ${fmt(P.length)} personas con los filtros actuales, en ${fmt(new Set(P.map(r=>r.servicio)).size)} servicios y ${fmt(new Set(P.map(r=>r.turno)).size)} turnos.` : 'No se pudo leer la hoja Personal.';
-  barras($('pg-cargo'), contar(P,'cargo'), {label:r=>r.nombre, value:r=>r.n, fmt, tip:r=>[r.nombre, fmt(r.n)+' personas'], click:r=>{ S.pf.cargo = S.pf.cargo===r.nombre?'':r.nombre; $('p-cargo').value=S.pf.cargo; renderPersonal(); }});
-  dona($('pg-sede'), contar(P,'sede').map(x=>({tipo:x.nombre, cantidad:x.n})));
+  vista($('pg-cargo'), contar(P,'cargo'), {colLabel:'Cargo', valLabel:'Personas', label:r=>r.nombre, value:r=>r.n, fmt, tip:r=>[r.nombre, fmt(r.n)+' personas'], click:r=>{ S.pf.cargo = S.pf.cargo===r.nombre?'':r.nombre; $('p-cargo').value=S.pf.cargo; renderPersonal(); }});
+  vista($('pg-sede'), contar(P,'sede'), {def:'torta', colLabel:'Sede', valLabel:'Personas', label:r=>r.nombre, value:r=>r.n, fmt, tip:r=>['Sede '+r.nombre, fmt(r.n)+' personas']});
   const orden=['MAÑANA','TARDE','NOCHE A','NOCHE B','DIURNO'], pos=t=>{const i=orden.indexOf(t); return i<0?99:i;};
-  columnasG($('pg-turno'), contar(P,'turno').sort((a,b)=>pos(a.nombre)-pos(b.nombre)), {label:r=>r.nombre, value:r=>r.n, tip:r=>[r.nombre, fmt(r.n)+' personas']});
-  barras($('pg-servicio'), contar(P,'servicio'), {label:r=>r.nombre, value:r=>r.n, fmt, sel:r=>S.pf.servicio===r.nombre, tip:r=>[r.nombre, fmt(r.n)+' personas'], click:r=>{ S.pf.servicio = S.pf.servicio===r.nombre?'':r.nombre; $('p-servicio').value=S.pf.servicio; renderPersonal(); }});
+  vista($('pg-turno'), contar(P,'turno').sort((a,b)=>pos(a.nombre)-pos(b.nombre)), {def:'columnas', colLabel:'Turno', valLabel:'Personas', fmt, label:r=>r.nombre, value:r=>r.n, tip:r=>[r.nombre, fmt(r.n)+' personas']});
+  vista($('pg-servicio'), contar(P,'servicio'), {colLabel:'Servicio', valLabel:'Personas', label:r=>r.nombre, value:r=>r.n, fmt, sel:r=>S.pf.servicio===r.nombre, tip:r=>[r.nombre, fmt(r.n)+' personas'], click:r=>{ S.pf.servicio = S.pf.servicio===r.nombre?'':r.nombre; $('p-servicio').value=S.pf.servicio; renderPersonal(); }});
   // cruce turno x cargo
   const cargos = contar(P,'cargo').map(x=>x.nombre), turnos = contar(P,'turno').map(x=>x.nombre).sort((a,b)=>pos(a)-pos(b));
   const filas = turnos.map(t => { const o = {turno:t, total:0}; cargos.forEach(c => { o[c] = P.filter(r=>r.turno===t && r.cargo===c).length; o.total += o[c]; }); return o; });
@@ -490,10 +495,10 @@ function renderFacturacion(){
   const conValor = filas.filter(f => f.valor > 0).sort((a,b)=>b.valor-a.valor);
   const top = conValor[0];
   $('lead').textContent = filas.length ? `${F.titulo || 'Facturación'}: ${fmtCOP(tot.valor)} por ${fmt(tot.total)} personas.` + (top ? ` El cargo con mayor valor es ${top.cargo}, con ${fmtCOP(top.valor)}.` : '') : 'No se pudo leer la hoja Facturación.';
-  barras($('fg-valor'), conValor, {label:r=>r.cargo, value:r=>r.valor, fmt:v=>'$ '+(v>=1e6 ? (v/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M' : fmt(v)), tip:r=>[r.cargo, fmtCOP(r.valor), `${fmt(r.total)} personas × ${fmtCOP(r.tarifa)}`]});
-  dona($('fg-part'), conValor.map(f => ({tipo:f.cargo, cantidad:f.valor})), fmtCOP);
-  barrasDobles($('fg-sede'), filas.filter(f => f.total > 0), {key:'hum',color:'#F18A00'}, {key:'hubu',color:'#7A3E00'});
-  columnasG($('fg-sedes'), [{s:'HUM',v:tot.hum},{s:'HUBU',v:tot.hubu}], {label:r=>r.s, value:r=>r.v, tip:r=>['Sede '+r.s, fmt(r.v)+' personas']});
+  vista($('fg-valor'), conValor, {colLabel:'Cargo', valLabel:'Total año', fmtFull:fmtCOP, label:r=>r.cargo, value:r=>r.valor, fmt:v=>'$ '+(v>=1e6 ? (v/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M' : fmt(v)), tip:r=>[r.cargo, fmtCOP(r.valor), `${fmt(r.total)} personas × ${fmtCOP(r.tarifa)}`]});
+  vista($('fg-part'), conValor, {def:'torta', colLabel:'Cargo', valLabel:'Total año', label:r=>r.cargo, value:r=>r.valor, fmt:fmtM, fmtFull:fmtCOP, tip:r=>[r.cargo, fmtCOP(r.valor)]});
+  { const fs = filas.filter(f => f.total > 0); vistaMulti($('fg-sede'), fs.map(f=>f.cargo), [{name:'HUM', color:'#F18A00', vals:fs.map(f=>f.hum)}, {name:'HUBU', color:'#7A3E00', vals:fs.map(f=>f.hubu)}], {def:'barras', colLabel:'Cargo'}); }
+  vista($('fg-sedes'), [{s:'HUM',v:tot.hum},{s:'HUBU',v:tot.hubu}], {def:'columnas', colLabel:'Sede', valLabel:'Personas', fmt, label:r=>r.s, value:r=>r.v, tip:r=>['Sede '+r.s, fmt(r.v)+' personas']});
   $('f-titulo').textContent = 'Detalle de ' + (F.titulo ? F.titulo.toLowerCase() : 'facturación');
   const filasT = []; F.bloques.forEach(b => { filasT.push(...b.filas); if (b.subtotal) filasT.push(Object.assign({sub:true}, b.subtotal)); }); if (F.total) filasT.push(Object.assign({sub:true}, F.total));
   renderSimulador();
@@ -502,39 +507,43 @@ function renderFacturacion(){
 
 // ---------- Indicadores extra ----------
 const TURNO_COL = {'MAÑANA':'#F18A00','TARDE':'#7A3E00','NOCHE A':'#FFB54D','NOCHE B':'#5C5C5B'};
-function lineaMulti(box, dias, series){
+function lineaMulti(box, dias, series, o){
+  o = o || {}; box.classList.remove('hscroll');
+  const fx = o.fmt || fmt, tick = o.tick || (d => { const f=d.split('-'); return `${f[2]}/${f[1]}`; }), titulo = o.titulo || (d => d.split('-').reverse().join('/'));
+  const rotL = !!o.tick && dias.some(d => tick(d).length > 7);
   if (!dias.length) return vacio(box);
-  const W=Math.max(300,box.clientWidth||320), H=300, m={t:18,r:16,b:30,l:48};
+  const W=Math.max(300,box.clientWidth||320), m={t:18,r:16,b: rotL ? Math.min(130, 6.5*Math.max(...dias.map(d=>tick(d).length))+14) : 30,l:56}, H=270+m.b;
   const svg=el('svg',{width:'100%',height:H,viewBox:`0 0 ${W} ${H}`,role:'img'}); box.replaceChildren(svg);
   const max=Math.max(1,...series.flatMap(s=>s.vals)), y=v=>H-m.b-(v/max)*(H-m.t-m.b);
   const step = dias.length>1 ? (W-m.l-m.r-16)/(dias.length-1) : 0, x=i=>m.l+8+(dias.length>1?i*step:(W-m.l-m.r)/2);
-  for (let k=0;k<=4;k++){ const v=max*k/4; el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:'#ece9e3','stroke-dasharray':'2,3'},svg); const t=el('text',{class:'val',x:m.l-6,y:y(v),dy:'0.35em','text-anchor':'end'},svg); t.textContent=fmt(Math.round(v)); }
-  const cada=Math.max(1,Math.ceil(dias.length*46/W));
-  dias.forEach((d,i)=>{ if(i%cada===0){ const t=el('text',{class:'val',x:x(i),y:H-8,'text-anchor':'middle'},svg); const f=d.split('-'); t.textContent=`${f[2]}/${f[1]}`; } });
+  for (let k=0;k<=4;k++){ const v=max*k/4; el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:'#ece9e3','stroke-dasharray':'2,3'},svg); const t=el('text',{class:'val',x:m.l-6,y:y(v),dy:'0.35em','text-anchor':'end'},svg); t.textContent=fx(Math.round(v)); }
+  const cada = rotL ? Math.max(1,Math.ceil(dias.length*16/W)) : Math.max(1,Math.ceil(dias.length*46/W));
+  dias.forEach((d,i)=>{ if(i%cada===0){ const ly = rotL ? H-m.b+12 : H-8; const t=el('text',{class:'val',x:x(i),y:ly,'text-anchor': rotL ? 'end' : 'middle', transform: rotL ? `rotate(-40 ${x(i)} ${ly})` : ''},svg); t.textContent=tick(d); } });
+  if (o.area && series.length===1){ const s=series[0], pts=s.vals.map((v,i)=>`${x(i)},${y(v)}`).join(' '); el('polygon',{points:`${x(0)},${y(0)} ${pts} ${x(dias.length-1)},${y(0)}`,fill:'rgba(241,138,0,.13)'},svg); }
   series.forEach(s=>{ el('polyline',{points:s.vals.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:s.color,'stroke-width':2.5},svg);
     s.vals.forEach((v,i)=>el('circle',{cx:x(i),cy:y(v),r:3.5,fill:s.color},svg)); });
   const guia=el('line',{y1:m.t,y2:H-m.b,stroke:'#bbb','stroke-dasharray':'3,3',opacity:0},svg);
   dias.forEach((d,i)=>{ const hit=el('rect',{x:x(i)-Math.max(step,14)/2,y:m.t,width:Math.max(step,14),height:H-m.t-m.b,fill:'transparent'},svg);
     hit.addEventListener('pointermove',e=>{ guia.setAttribute('x1',x(i)); guia.setAttribute('x2',x(i)); guia.setAttribute('opacity',1);
-      const tot=series.reduce((a,s)=>a+s.vals[i],0); showTip(e,[d.split('-').reverse().join('/'), ...series.map(s=>`${s.name}: ${fmt(s.vals[i])}`), `Total: ${fmt(tot)}`]); });
+      const tot=series.reduce((a,s)=>a+s.vals[i],0); showTip(e,[titulo(d), ...series.map(s=>`${s.name}: ${(o.fmtFull||fx)(s.vals[i])}`), o.total===false ? '' : `Total: ${(o.fmtFull||fx)(tot)}`]); });
     hit.addEventListener('pointerleave',()=>{ hideTip(); guia.setAttribute('opacity',0); }); });
 }
 function renderExtras(){
   const k=S.m, F=filtrados();
   // 1) por colaborador (respeta todos los filtros menos colaborador/cédula, para poder comparar)
   const baseC = S.base.filter(r => (!S.f.servicio||r.servicio===S.f.servicio) && (!S.f.turno||r.turno===S.f.turno) && (!S.f.sede||r.sede===S.f.sede) && pasaFecha(r) && r.colaborador);
-  const mc=new Map(); baseC.forEach(r=>{ const g=mc.get(r.colaborador)||{nombre:r.colaborador,valor:0,n:0}; g.valor+=r[k]; g.n++; mc.set(r.colaborador,g); });
-  const sel=S.f.colaborador;
-  barras($('g-colab'), [...mc.values()].sort((a,b)=>b.valor-a.valor||a.nombre.localeCompare(b.nombre,'es')), {label:r=>r.nombre, value:r=>r.valor, fmt,
-    sel:r=>sel&&r.nombre===sel, dim:r=>sel&&r.nombre!==sel, tip:r=>[r.nombre, `${fmt(r.valor)} · ${METRICAS[k]}`, `${fmt(r.n)} reportes`],
-    click:r=>{ S.f.colaborador = r.nombre===sel ? '' : r.nombre; $('f-colaborador').value=S.f.colaborador; render(); }});
+  const mc=new Map(); baseC.forEach(r=>{ const key=r.colaborador+' - '+r.servicio; const g=mc.get(key)||{nombre:key,col:r.colaborador,serv:r.servicio,valor:0,n:0}; g.valor+=r[k]; g.n++; mc.set(key,g); });
+  const selC=S.f.colaborador, selS=S.f.servicio, esSel=r=>!!selC && r.col===selC && (!selS || r.serv===selS);
+  vista($('g-colab'), [...mc.values()].sort((a,b)=>b.valor-a.valor||a.nombre.localeCompare(b.nombre,'es')), {colLabel:'Colaborador - Servicio', maxChars:64, lwFrac:0.55, label:r=>r.nombre, value:r=>r.valor, fmt,
+    sel:esSel, dim:r=>!!selC && r.col!==selC, tip:r=>[r.col, 'Servicio: '+conPiso(r.serv), `${fmt(r.valor)} · ${METRICAS[k]}`, `${fmt(r.n)} reportes`],
+    click:r=>{ if (esSel(r) && selS===r.serv){ S.f.colaborador=''; S.f.servicio=''; } else { S.f.colaborador=r.col; S.f.servicio=r.serv; } $('f-colaborador').value=S.f.colaborador; $('f-servicio').value=S.f.servicio; render(); }});
   // 2) por día y turno
   const dias=[...new Set(F.map(r=>r.dia).filter(Boolean))].sort();
   const orden=['MAÑANA','TARDE','NOCHE A','NOCHE B'];
   const turnos=[...new Set(F.map(r=>r.turno).filter(Boolean))].sort((a,b)=>{const i=orden.indexOf(a),j=orden.indexOf(b); return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b);});
   const series=turnos.map((t,ti)=>({name:t, color:TURNO_COL[t]||PAL[(ti+4)%PAL.length], vals:dias.map(d=>F.filter(r=>r.dia===d&&r.turno===t).reduce((a,r)=>a+r[k],0))}));
   $('dt-leg').replaceChildren(...series.map(s=>{ const sp=document.createElement('span'); const i=document.createElement('i'); i.style.background=s.color; sp.append(i, s.name); return sp; }));
-  lineaMulti($('g-dia-turno'), dias, series);
+  vistaMulti($('g-dia-turno'), dias, series, {colLabel:'Día', tick:d=>{const f=d.split('-'); return `${f[2]}/${f[1]}`;}, titulo:d=>d.split('-').reverse().join('/')});
   // 3) por sede (respeta todos los filtros menos sede)
   const p=$('sede-panel');
   if (!p.hidden){
@@ -569,8 +578,8 @@ function renderSimulador(){
     kpiCard('Aumento en pesos', '+ ' + fmtCOP(nue-act), `${pct} % más que el total actual`, true),
     cam ? kpiCard('Tarifa ' + cam.cargo.toLowerCase(), fmtCOP(cam.tarifaNueva), 'Antes ' + fmtCOP(cam.tarifa), true) : kpiCard('Tarifa', '—', ''));
   k.lastChild.querySelector('.kv').classList.add('up'); k.children[2].querySelector('.kv').classList.add('up');
-  barrasDobles($('sim-chart'), filas.filter(r=>r.valor>0).sort((a,b)=>b.valor-a.valor), {key:'valor',color:'#9A9A99'}, {key:'valorNuevo',color:'#F18A00'},
-    {fmt:fmtM, pad:70, tip:r=>[r.cargo, 'Actual: '+fmtCOP(r.valor), `Con ${pct} %: `+fmtCOP(r.valorNuevo), 'Aumento: +'+fmtCOP(r.dif)]});
+  { const fv = filas.filter(r=>r.valor>0).sort((a,b)=>b.valor-a.valor);
+    vistaMulti($('sim-chart'), fv.map(r=>r.cargo), [{name:'Actual', color:'#9A9A99', vals:fv.map(r=>r.valor)}, {name:`Con ${pct} %`, color:'#F18A00', vals:fv.map(r=>r.valorNuevo)}], {def:'barras', tipos:['barras','columnas','tabla'], colLabel:'Cargo', fmt:fmtM, fmtFull:fmtCOP, total:false}); }
   const tot = {cargo:'TOTAL', total:filas.reduce((a,r)=>a+r.total,0), tarifa:0, tarifaNueva:0, valor:act, valorNuevo:nue, dif:nue-act, sub:true};
   const m = v => v ? fmtCOP(v) : '—';
   tabla($('sim-tabla'), [{key:'cargo',label:'Cargo'},{key:'total',label:'Personas',num:true,fmt},{key:'tarifa',label:'Tarifa actual',num:true,fmt:m},{key:'tarifaNueva',label:`Tarifa +${pct} %`,num:true,fmt:m},{key:'valor',label:'Total actual',num:true,fmt:m},{key:'valorNuevo',label:`Total +${pct} %`,num:true,fmt:m},{key:'dif',label:'Aumento',num:true,fmt:v=>v?'+ '+fmtCOP(v):'—'}], [...filas, tot], {tot:r=>r.sub});
@@ -674,6 +683,110 @@ function columnas(box, rows){
 }
 
 // ---------- pintar todo ----------
+// ---------- Selector de tipo de gráfica ----------
+const TIPOS_G = {barras:'Barras', columnas:'Columnas', torta:'Torta', linea:'Línea', tabla:'Tabla'};
+const TIPOS_M = {lineas:'Líneas', barras:'Barras', columnas:'Columnas', apiladas:'Apiladas', tabla:'Tabla'};
+const TIPOS_SEL = {};
+function selectorTipo(box, opciones, actual){
+  const id = box.id; let bar = document.querySelector(`.ctype[data-for="${id}"]`);
+  if (!bar){ bar = document.createElement('div'); bar.className = 'ctype'; bar.dataset.for = id; bar.setAttribute('role','group'); bar.setAttribute('aria-label','Tipo de gráfica'); box.before(bar); }
+  bar.replaceChildren(...Object.entries(opciones).map(([k,lab]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.setAttribute('aria-pressed', String(k===actual)); b.onclick = () => { TIPOS_SEL[id] = k; pintar(); }; return b; }));
+}
+const corta = (s, n) => s.length > n ? s.slice(0, n-1) + '…' : s;
+// columnas verticales para muchas categorías (etiquetas inclinadas y desplazamiento horizontal)
+function colsV(box, rows, o){
+  box.classList.add('hscroll');
+  if (!rows.length) return vacio(box, o.empty);
+  const n = rows.length, Wb = Math.max(280, box.clientWidth || 320), rot = n > 5;
+  const band0 = Math.max(rot ? 30 : 44, (Wb - 16) / n);
+  const lbH = rot ? Math.min(160, 6.5 * Math.max(...rows.map(r => Math.min(26, o.label(r).length))) + 10) : 28, H = 220 + lbH, padL = rot ? Math.max(8, lbH*0.9) : 8, band = rot ? Math.max(30, (Wb - padL - 8) / n) : band0, m = {t:22, b:lbH, l:padL};
+  const W = Math.max(Wb, band * n + m.l + 8);
+  const svg = el('svg', {width:W, height:H, viewBox:`0 0 ${W} ${H}`, role:'img'}); box.replaceChildren(svg);
+  const max = Math.max(...rows.map(o.value), 1), bw = band * 0.72;
+  rows.forEach((r,i) => { const v = o.value(r), h = Math.max(1, v/max*(H-m.t-m.b)), x = m.l + i*band + (band-bw)/2;
+    const g = el('g', {opacity: o.dim && o.dim(r) ? 0.4 : 1}, svg);
+    el('rect', {x, width:bw, y:H-m.b-h, height:h, rx:3, fill: o.sel && o.sel(r) ? '#B65F00' : (rot ? '#F18A00' : PAL[i%PAL.length])}, g);
+    if (band >= 26){ const t = el('text', {class:'val', x:x+bw/2, y:H-m.b-h-5, 'text-anchor':'middle'}, g); t.textContent = o.fmt(v); }
+    const lx = x + bw/2, ly = H - m.b + 12, l = el('text', {class:'lbl', x:lx, y:ly, 'text-anchor': rot ? 'end' : 'middle', transform: rot ? `rotate(-40 ${lx} ${ly})` : ''}, g); l.textContent = corta(o.label(r), 26);
+    g.addEventListener('pointermove', e => showTip(e, o.tip(r))); g.addEventListener('pointerleave', hideTip);
+    if (o.click){ g.style.cursor = 'pointer'; g.addEventListener('click', () => o.click(r)); } });
+}
+// gráfica genérica de una serie con selector de tipo
+function vista(box, rows, o){
+  const tipos = o.tipos || ['barras','columnas','torta','linea','tabla'];
+  const t = tipos.includes(TIPOS_SEL[box.id]) ? TIPOS_SEL[box.id] : (o.def || tipos[0]);
+  selectorTipo(box, Object.fromEntries(tipos.map(k => [k, TIPOS_G[k]])), t);
+  box.classList.remove('hscroll');
+  const fFull = o.fmtFull || o.fmt;
+  if (t === 'barras') return barras(box, rows, o);
+  if (t === 'columnas') return colsV(box, rows, o);
+  if (t === 'torta'){
+    let it = rows.map(r => ({tipo:o.label(r), cantidad:o.value(r)})).filter(x => x.cantidad > 0).sort((a,b) => b.cantidad-a.cantidad);
+    if (it.length > 10){ const resto = it.slice(9).reduce((a,x) => a + x.cantidad, 0); it = [...it.slice(0,9), {tipo:`Otros (${it.length-9})`, cantidad:resto}]; }
+    return dona(box, it, fFull);
+  }
+  if (t === 'linea'){
+    const ser = [{name: o.serie || 'Cantidad', color:'#F18A00', vals: rows.map(o.value)}];
+    return lineaMulti(box, rows.map(o.label), ser, {tick: x => corta(x, 18), titulo: x => x, fmt: o.fmt, total: false, area: true});
+  }
+  // tabla
+  const tot = rows.reduce((a,r) => a + o.value(r), 0) || 1;
+  const filas = rows.map(r => ({l:o.label(r), v:o.value(r), p:o.value(r)/tot*100}));
+  const cols = [{key:'l', label:o.colLabel || 'Nombre'}, {key:'v', label:o.valLabel || 'Cantidad', num:true, fmt:fFull}];
+  if (!o.noPct){ cols.push({key:'p', label:'%', num:true, fmt:v => fmt(v)+' %'}); filas.push({l:'TOTAL', v:rows.reduce((a,r) => a + o.value(r), 0), p:100, sub:true}); }
+  tabla(box, cols, filas, {tot:r => r.sub});
+}
+// barras horizontales agrupadas (varias series)
+function barrasMulti(box, cats, series, o){
+  if (!cats.length) return vacio(box);
+  const k = series.length, W = Math.max(280, box.clientWidth || 320), bh = k > 2 ? 9 : 13, gap = 10, H = cats.length * (bh*k + gap);
+  const svg = el('svg', {width:'100%', height:H, viewBox:`0 0 ${W} ${H}`, role:'img'}); box.replaceChildren(svg);
+  const lw = Math.min(170, W*0.38), max = Math.max(1, ...series.flatMap(s => s.vals)), span = W - lw - (o.pad || 70);
+  cats.forEach((c,i) => { const y0 = i*(bh*k+gap), g = el('g', {}, svg);
+    const t = el('text', {class:'lbl', x:lw-8, y:y0 + bh*k/2, dy:'0.35em', 'text-anchor':'end'}, g); t.textContent = corta(o.tick(c), 24);
+    series.forEach((s,j) => { const v = s.vals[i], w = Math.max(v ? 2 : 0, v/max*span);
+      el('rect', {x:lw, y:y0 + j*bh, width:w, height:bh-2, rx:2, fill:s.color}, g);
+      const tv = el('text', {class:'val', x:lw+w+5, y:y0 + j*bh + bh/2 - 1, dy:'0.35em'}, g); tv.textContent = o.fmt(v); });
+    g.addEventListener('pointermove', e => showTip(e, [o.titulo(c), ...series.map(s => `${s.name}: ${(o.fmtFull||o.fmt)(s.vals[i])}`)])); g.addEventListener('pointerleave', hideTip); });
+}
+// columnas agrupadas o apiladas (varias series)
+function colsMulti(box, cats, series, o, apiladas){
+  box.classList.add('hscroll');
+  if (!cats.length) return vacio(box);
+  const k = series.length, n = cats.length, Wb = Math.max(300, box.clientWidth || 320);
+  const band = Math.max(apiladas ? 30 : k*11 + 12, (Wb - 60) / n);
+  const rot = cats.some(c => o.tick(c).length * 6.5 > band), lbH = rot ? Math.min(140, 6.5*Math.max(...cats.map(c => Math.min(24, o.tick(c).length))) + 10) : 26;
+  const H = 230 + lbH, m = {t:18, b:lbH, l: rot ? Math.max(48, lbH*0.8 - band/2) : 48};
+  const W = Math.max(Wb, band*n + m.l + 12);
+  const svg = el('svg', {width:W, height:H, viewBox:`0 0 ${W} ${H}`, role:'img'}); box.replaceChildren(svg);
+  const max = Math.max(1, ...(apiladas ? cats.map((c,i) => series.reduce((a,s) => a + s.vals[i], 0)) : series.flatMap(s => s.vals)));
+  const y = v => H - m.b - v/max*(H-m.t-m.b);
+  for (let q=0;q<=4;q++){ const v=max*q/4; el('line',{x1:m.l,x2:W-8,y1:y(v),y2:y(v),stroke:'#ece9e3','stroke-dasharray':'2,3'},svg); const t=el('text',{class:'val',x:m.l-6,y:y(v),dy:'0.35em','text-anchor':'end'},svg); t.textContent=o.fmt(Math.round(v)); }
+  cats.forEach((c,i) => { const x0 = m.l + i*band, g = el('g', {}, svg);
+    if (apiladas){ let acc = 0; const bw = band*0.7; series.forEach(s => { const v = s.vals[i]; el('rect', {x:x0+(band-bw)/2, width:bw, y:y(acc+v), height:Math.max(0, y(acc)-y(acc+v)), fill:s.color}, g); acc += v; }); }
+    else { const bw = Math.max(6, (band*0.8)/k); series.forEach((s,j) => { const v = s.vals[i]; el('rect', {x:x0 + band*0.1 + j*bw, width:bw-1, y:y(v), height:Math.max(1, y(0)-y(v)), rx:2, fill:s.color}, g); }); }
+    const lx = x0 + band/2, ly = H - m.b + 12, l = el('text', {class:'lbl', x:lx, y:ly, 'text-anchor': rot ? 'end' : 'middle', transform: rot ? `rotate(-40 ${lx} ${ly})` : ''}, g); l.textContent = corta(o.tick(c), 24);
+    const hit = el('rect', {x:x0, y:m.t, width:band, height:H-m.t-m.b, fill:'transparent'}, g);
+    hit.addEventListener('pointermove', e => showTip(e, [o.titulo(c), ...series.map(s => `${s.name}: ${(o.fmtFull||o.fmt)(s.vals[i])}`), o.total === false ? '' : `Total: ${(o.fmtFull||o.fmt)(series.reduce((a,s) => a + s.vals[i], 0))}`])); hit.addEventListener('pointerleave', hideTip); });
+}
+// gráfica de varias series con selector de tipo
+function vistaMulti(box, cats, series, o){
+  const tipos = o.tipos || ['lineas','barras','columnas','apiladas','tabla'];
+  const t = tipos.includes(TIPOS_SEL[box.id]) ? TIPOS_SEL[box.id] : (o.def || tipos[0]);
+  selectorTipo(box, Object.fromEntries(tipos.map(k => [k, TIPOS_M[k]])), t);
+  box.classList.remove('hscroll');
+  o = Object.assign({tick: x => x, titulo: x => x, fmt}, o);
+  if (t === 'lineas') return lineaMulti(box, cats, series, o);
+  if (t === 'barras') return barrasMulti(box, cats, series, o);
+  if (t === 'columnas' || t === 'apiladas') return colsMulti(box, cats, series, o, t === 'apiladas');
+  const ff = o.fmtFull || o.fmt;
+  const filas = cats.map((c,i) => { const f = {c:o.titulo(c)}; series.forEach((s,j) => f['s'+j] = s.vals[i]); f.t = series.reduce((a,s) => a + s.vals[i], 0); return f; });
+  const tot = {c:'TOTAL', sub:true}; series.forEach((s,j) => tot['s'+j] = s.vals.reduce((a,v) => a + v, 0)); tot.t = filas.reduce((a,f) => a + f.t, 0); filas.push(tot);
+  const cols = [{key:'c', label:o.colLabel || ''}, ...series.map((s,j) => ({key:'s'+j, label:s.name, num:true, fmt:ff}))];
+  if (o.total !== false) cols.push({key:'t', label:'Total', num:true, fmt:ff});
+  tabla(box, cols, filas, {tot:r => r.sub});
+}
+
 function render(){ renderBase(); renderExtras(); }
 function renderBase(){
   const F = filtrados(), k = S.m, sum = (key) => F.reduce((a,r)=>a+r[key],0);
@@ -687,7 +800,7 @@ function renderBase(){
     const g = ms.get(r.servicio) || {servicio:r.servicio, valor:0, total:0, n:0}; g.valor+=r[k]; g.total+=r.total; g.n++; ms.set(r.servicio,g); });
   const porServ = [...ms.values()].sort((a,b)=>b.valor-a.valor || a.servicio.localeCompare(b.servicio));
   const sel = S.f.servicio;
-  barras($('g-servicio'), porServ, {maxChars:44, lwFrac:0.6, label:r=>conPiso(r.servicio), value:r=>r.valor, fmt, sel:r=>sel&&r.servicio===sel, dim:r=>sel&&r.servicio!==sel,
+  vista($('g-servicio'), porServ, {colLabel:'Servicio', maxChars:44, lwFrac:0.6, label:r=>conPiso(r.servicio), value:r=>r.valor, fmt, sel:r=>sel&&r.servicio===sel, dim:r=>sel&&r.servicio!==sel,
     tip:r=>[conPiso(r.servicio),`${fmt(r.valor)} · ${METRICAS[k]}`,`${fmt(r.total)} servicios en total`,`${fmt(r.n)} reportes`],
     click:r=>{ S.f.servicio = r.servicio===sel ? '' : r.servicio; $('f-servicio').value=S.f.servicio; render(); }});
 
@@ -697,14 +810,14 @@ function renderBase(){
     : 'Aún no hay datos para mostrar.';
 
   const grupo = k==='total' ? '' : k;
-  dona($('g-tipo'), TIPOS.filter(t=>!grupo||t[2]===grupo).map(([key,tipo])=>({tipo, cantidad:F.reduce((a,r)=>a+r[key],0)})));
+  vista($('g-tipo'), TIPOS.filter(t=>!grupo||t[2]===grupo).map(([key,tipo])=>({tipo, cantidad:F.reduce((a,r)=>a+r[key],0)})), {def:'torta', colLabel:'Tipo', label:r=>r.tipo, value:r=>r.cantidad, fmt, tip:r=>[r.tipo, fmt(r.cantidad)]});
 
   const md = new Map(); F.forEach(r=>{ if(!r.dia) return; const g=md.get(r.dia)||{dia:r.dia,valor:0,n:0}; g.valor+=r[k]; g.n++; md.set(r.dia,g); });
-  linea($('g-dia'), [...md.values()].sort((a,b)=>a.dia.localeCompare(b.dia)));
+  vista($('g-dia'), [...md.values()].sort((a,b)=>a.dia.localeCompare(b.dia)), {def:'linea', colLabel:'Día', serie:METRICAS[k], label:r=>r.dia.split('-').reverse().join('/'), value:r=>r.valor, fmt, tip:r=>[r.dia.split('-').reverse().join('/'), `${fmt(r.valor)} · ${METRICAS[k]}`, `${fmt(r.n)} reportes`]});
 
   const orden=['MAÑANA','TARDE','NOCHE A','NOCHE B'], pos=t=>{const i=orden.indexOf(t); return i<0?99:i;};
   const mt = new Map(); F.forEach(r=>{ const key=r.turno||'SIN TURNO'; const g=mt.get(key)||{turno:key,valor:0,n:0}; g.valor+=r[k]; g.n++; mt.set(key,g); });
-  columnas($('g-turno'), [...mt.values()].sort((a,b)=>pos(a.turno)-pos(b.turno)||a.turno.localeCompare(b.turno)));
+  vista($('g-turno'), [...mt.values()].sort((a,b)=>pos(a.turno)-pos(b.turno)||a.turno.localeCompare(b.turno)), {def:'columnas', colLabel:'Turno', label:r=>r.turno, value:r=>r.valor, fmt, tip:r=>[r.turno, `${fmt(r.valor)} · ${METRICAS[k]}`, `${fmt(r.n)} reportes`]});
 
   // tiempos
   const ref = sel ? refDe(sel) : '';
@@ -713,11 +826,11 @@ function renderBase(){
   else { $('k-tprom').textContent='—'; $('k-tsub').textContent = sel ? 'Este servicio no tiene tiempos en la matriz' : 'Sin datos de tiempos'; }
   if (sel){
     $('t-title').textContent = 'Tiempos de traslado desde ' + (ref || sel);
-    barras($('g-tiempos'), filasT.map(t=>({destino:t.destino,minutos:t.minutos})).sort((a,b)=>a.minutos-b.minutos), {lollipop:true,label:r=>r.destino,value:r=>r.minutos,fmt:v=>fmt(v)+' min',empty:'Este servicio no tiene tiempos en la matriz.',tip:r=>[r.destino,fmt(r.minutos)+' minutos']});
+    vista($('g-tiempos'), filasT.map(t=>({destino:t.destino,minutos:t.minutos})).sort((a,b)=>a.minutos-b.minutos), {tipos:['barras','columnas','linea','tabla'], noPct:true, colLabel:'Destino', valLabel:'Minutos', lollipop:true,label:r=>r.destino,value:r=>r.minutos,fmt:v=>fmt(v)+' min',empty:'Este servicio no tiene tiempos en la matriz.',tip:r=>[r.destino,fmt(r.minutos)+' minutos']});
   } else {
     $('t-title').textContent = 'Tiempo promedio de traslado por origen';
     const mo=new Map(); S.tiempos.forEach(t=>{const g=mo.get(t.origen)||{origen:t.origen,s:0,n:0}; g.s+=t.minutos; g.n++; mo.set(t.origen,g);});
-    barras($('g-tiempos'), [...mo.values()].map(g=>({origen:g.origen,prom:Math.round(g.s/g.n*10)/10,n:g.n})).sort((a,b)=>b.prom-a.prom), {lollipop:true,label:r=>r.origen,value:r=>r.prom,fmt:v=>fmt(v)+' min',tip:r=>[r.origen,fmt(r.prom)+' min en promedio',fmt(r.n)+' destinos con tiempo']});
+    vista($('g-tiempos'), [...mo.values()].map(g=>({origen:g.origen,prom:Math.round(g.s/g.n*10)/10,n:g.n})).sort((a,b)=>b.prom-a.prom), {tipos:['barras','columnas','linea','tabla'], noPct:true, colLabel:'Origen', valLabel:'Minutos promedio', lollipop:true,label:r=>r.origen,value:r=>r.prom,fmt:v=>fmt(v)+' min',tip:r=>[r.origen,fmt(r.prom)+' min en promedio',fmt(r.n)+' destinos con tiempo']});
   }
 
   // detalle
